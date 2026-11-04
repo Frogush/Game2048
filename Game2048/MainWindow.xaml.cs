@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using Game2048.Data;
 using Game2048.GameLogic;
 
 namespace Game2048
@@ -16,6 +17,7 @@ namespace Game2048
             InitializeComponent();
             _viewModel = new MainViewModel();
             DataContext = _viewModel;
+            DatabaseHelper.Initialize();
         }
 
         private void BtnPlay_Click(object sender, RoutedEventArgs e)
@@ -36,6 +38,7 @@ namespace Game2048
         {
             GameMenuPopup.IsOpen = false;
             GameGrid.Visibility = Visibility.Collapsed;
+            RatingGrid.Visibility = Visibility.Collapsed;
             MainMenuGrid.Visibility = Visibility.Visible;
         }
 
@@ -64,6 +67,14 @@ namespace Game2048
                 transform.BeginAnimation(ScaleTransform.ScaleXProperty, anim);
                 transform.BeginAnimation(ScaleTransform.ScaleYProperty, anim);
             }
+        }
+
+        private void BtnRating_Click(object sender, RoutedEventArgs e)
+        {
+            MainMenuGrid.Visibility = Visibility.Collapsed;
+            RatingGrid.Visibility = Visibility.Visible;
+            ListRating.ItemsSource = null;
+            ListRating.ItemsSource = DatabaseHelper.GetLeaderboard("4x4");
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using Microsoft.Data.Sqlite;
 
@@ -78,6 +79,39 @@ namespace Game2048.Data
                 }
             }
             catch { }
+        }
+
+        public static List<GameRecord> GetLeaderboard(string difficulty)
+        {
+            var records = new List<GameRecord>();
+            try
+            {
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+                    var command = connection.CreateCommand();
+                    command.CommandText = "SELECT PlayerName, MaxTile, MovesCount, Score, ElapsedTime, GameDate FROM Results WHERE Difficulty = @Diff ORDER BY MaxTile DESC, ElapsedTime ASC";
+                    command.Parameters.AddWithValue("@Diff", difficulty);
+
+                    using (var reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            records.Add(new GameRecord
+                            {
+                                PlayerName = reader.GetString(0),
+                                MaxTile = reader.GetInt32(1),
+                                MovesCount = reader.GetInt32(2),
+                                Score = reader.GetInt32(3),
+                                ElapsedTime = reader.GetString(4),
+                                GameDate = reader.GetString(5)
+                            });
+                        }
+                    }
+                }
+            }
+            catch { }
+            return records;
         }
     }
 }
