@@ -64,6 +64,44 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#8F7A66"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridColumnHeader">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="5,5,0,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="DataGridCell">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#776E65"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border Background="Transparent" Padding="5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="DataGridRow">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#776E65"/>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -72,6 +110,7 @@
                 <TextBlock Text="2048" FontSize="60" FontWeight="Bold" Foreground="#776E65" HorizontalAlignment="Center" Margin="0,0,0,30"/>
                 <StackPanel x:Name="StartMenuPanel" Width="240">
                     <Button Content="Начать игру" Click="BtnPlay_Click" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,0,10"/>
+                    <Button Content="Рейтинг" Click="BtnRating_Click" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,0,10"/>
                     <Button Content="Выйти" Click="BtnExit_Click" Style="{StaticResource SecondaryButtonStyle}"/>
                 </StackPanel>
             </StackPanel>
@@ -134,6 +173,39 @@
                 </ScrollViewer>
             </Border>
             <TextBlock Grid.Row="2" Text="Используйте стрелки для перемещения плиток" FontSize="14" Foreground="#776E65" HorizontalAlignment="Center" Margin="0,15,0,0"/>
+        </Grid>
+
+        <Grid x:Name="RatingGrid" Visibility="Collapsed" Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid Grid.Row="0" Margin="0,0,0,20">
+                <Button Content="← Назад" Click="BtnBackToMainMenu_Click" HorizontalAlignment="Left" Style="{StaticResource PrimaryButtonStyle}" FontSize="14" Padding="10,8"/>
+                <TextBlock Text="Таблица лидеров" FontSize="24" FontWeight="Bold" Foreground="#776E65" HorizontalAlignment="Center"/>
+            </Grid>
+            <Border Grid.Row="1" Background="Transparent" Margin="0,0,0,20">
+                <DataGrid x:Name="ListRating"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="None"
+                          Background="Transparent"
+                          BorderThickness="0"
+                          RowBackground="Transparent"
+                          AlternatingRowBackground="Transparent"
+                          CanUserAddRows="False"
+                          CanUserResizeColumns="False"
+                          SelectionMode="Single"
+                          SelectionUnit="FullRow">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Игрок" Binding="{Binding PlayerName}" Width="*"/>
+                        <DataGridTextColumn Header="Макс. плитка" Binding="{Binding MaxTile}" Width="*"/>
+                        <DataGridTextColumn x:Name="ColScoreOrTime" Header="Время" Binding="{Binding ElapsedTime}" Width="*"/>
+                        <DataGridTextColumn Header="Дата" Binding="{Binding GameDate}" Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
         </Grid>
     </Grid>
 </Window>
