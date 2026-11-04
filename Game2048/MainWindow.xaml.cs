@@ -1,4 +1,9 @@
+using System;
 using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using Game2048.GameLogic;
 
 namespace Game2048
 {
@@ -17,6 +22,8 @@ namespace Game2048
         {
             MainMenuGrid.Visibility = Visibility.Collapsed;
             GameGrid.Visibility = Visibility.Visible;
+            _viewModel.StartNewGame(4, 2048);
+            this.Focus();
         }
 
         private void BtnExit_Click(object sender, RoutedEventArgs e)
@@ -33,5 +40,30 @@ namespace Game2048
         }
 
         private void BtnMenuToggle_Click(object sender, RoutedEventArgs e) => GameMenuPopup.IsOpen = true;
+
+        private void Window_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (GameGrid.Visibility != Visibility.Visible) return;
+
+            Direction? dir = e.Key switch
+            {
+                Key.Left => Direction.Left,
+                Key.Right => Direction.Right,
+                Key.Up => Direction.Up,
+                Key.Down => Direction.Down,
+                _ => null
+            };
+
+            if (dir.HasValue)
+            {
+                _viewModel.Move(dir.Value);
+
+                var transform = new ScaleTransform(1, 1, GameBoardBorder.ActualWidth / 2, GameBoardBorder.ActualHeight / 2);
+                GameBoardBorder.RenderTransform = transform;
+                var anim = new DoubleAnimation { From = 0.99, To = 1.0, Duration = TimeSpan.FromMilliseconds(80), EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
+                transform.BeginAnimation(ScaleTransform.ScaleXProperty, anim);
+                transform.BeginAnimation(ScaleTransform.ScaleYProperty, anim);
+            }
+        }
     }
 }
