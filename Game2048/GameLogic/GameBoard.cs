@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Game2048.GameLogic
 {
@@ -8,6 +9,7 @@ namespace Game2048.GameLogic
         public int Size { get; private set; }
         public int[,] Cells { get; private set; }
         public int Score { get; private set; }
+        public int MovesCount { get; private set; }
         public int TargetValue { get; private set; }
 
         private Random _random = new Random();
@@ -18,6 +20,7 @@ namespace Game2048.GameLogic
             TargetValue = targetValue;
             Cells = new int[size, size];
             Score = 0;
+            MovesCount = 0;
             AddRandomTile();
             AddRandomTile();
         }
@@ -26,8 +29,87 @@ namespace Game2048.GameLogic
         {
             Cells = new int[Size, Size];
             Score = 0;
+            MovesCount = 0;
             AddRandomTile();
             AddRandomTile();
+        }
+
+        public bool Move(Direction direction)
+        {
+            bool moved = false;
+            int[,] original = (int[,])Cells.Clone();
+
+            for (int i = 0; i < Size; i++)
+            {
+                int[] line = GetLine(i, direction);
+                int[] newLine = ProcessLine(line);
+                SetLine(i, newLine, direction);
+            }
+
+            for (int r = 0; r < Size; r++)
+                for (int c = 0; c < Size; c++)
+                    if (Cells[r, c] != original[r, c]) moved = true;
+
+            if (moved)
+            {
+                MovesCount++;
+                AddRandomTile();
+            }
+            return moved;
+        }
+
+        private int[] GetLine(int index, Direction dir)
+        {
+            int[] line = new int[Size];
+            for (int i = 0; i < Size; i++)
+            {
+                switch (dir)
+                {
+                    case Direction.Left: line[i] = Cells[index, i]; break;
+                    case Direction.Right: line[i] = Cells[index, Size - 1 - i]; break;
+                    case Direction.Up: line[i] = Cells[i, index]; break;
+                    case Direction.Down: line[i] = Cells[Size - 1 - i, index]; break;
+                }
+            }
+            return line;
+        }
+
+        private void SetLine(int index, int[] line, Direction dir)
+        {
+            for (int i = 0; i < Size; i++)
+            {
+                switch (dir)
+                {
+                    case Direction.Left: Cells[index, i] = line[i]; break;
+                    case Direction.Right: Cells[index, Size - 1 - i] = line[i]; break;
+                    case Direction.Up: Cells[i, index] = line[i]; break;
+                    case Direction.Down: Cells[Size - 1 - i, index] = line[i]; break;
+                }
+            }
+        }
+
+        private int[] ProcessLine(int[] line)
+        {
+            List<int> nonZero = line.Where(x => x != 0).ToList();
+            List<int> result = new List<int>();
+
+            for (int i = 0; i < nonZero.Count; i++)
+            {
+                if (i + 1 < nonZero.Count && nonZero[i] == nonZero[i + 1])
+                {
+                    int merged = nonZero[i] * 2;
+                    result.Add(merged);
+                    Score += merged;
+                    i++;
+                }
+                else
+                {
+                    result.Add(nonZero[i]);
+                }
+            }
+
+            while (result.Count < Size) result.Add(0);
+            return result.ToArray();
         }
 
         private void AddRandomTile()
