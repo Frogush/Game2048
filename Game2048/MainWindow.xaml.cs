@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -10,7 +11,10 @@ namespace Game2048
 {
     public partial class MainWindow : Window
     {
+        public int SelectedDifficulty { get; private set; } = 4;
+        private string _currentPlayerName = "Игрок";
         private MainViewModel _viewModel;
+        private bool _isGameActive = false;
 
         public MainWindow()
         {
@@ -27,16 +31,51 @@ namespace Game2048
 
                 if (isWin) SoundManager.PlayWin();
                 else SoundManager.PlayLose();
+
+                SaveCurrentResult();
             };
         }
 
         private void BtnPlay_Click(object sender, RoutedEventArgs e)
         {
             SoundManager.PlayClick();
+            StartMenuPanel.Visibility = Visibility.Collapsed;
+            DifficultyPanel.Visibility = Visibility.Visible;
+        }
+
+        private void BtnDiffHard_Click(object sender, RoutedEventArgs e) { SoundManager.PlayClick(); SelectedDifficulty = 4; HighlightDifficulty(BtnDiffHard); TxtTargetGoal.Text = "Цель: собрать 2048"; }
+        private void BtnDiffExpert_Click(object sender, RoutedEventArgs e) { SoundManager.PlayClick(); SelectedDifficulty = 5; HighlightDifficulty(BtnDiffExpert); TxtTargetGoal.Text = "Цель: собрать 4096"; }
+        private void BtnDiffMaster_Click(object sender, RoutedEventArgs e) { SoundManager.PlayClick(); SelectedDifficulty = 6; HighlightDifficulty(BtnDiffMaster); TxtTargetGoal.Text = "Цель: собрать 8192"; }
+        private void BtnDiffEndless_Click(object sender, RoutedEventArgs e)
+        {
+            SoundManager.PlayClick();
+            SelectedDifficulty = 0;
+            HighlightDifficulty(BtnDiffEndless);
+            TxtTargetGoal.Text = "Цель: нет предела (4x4)";
+        }
+
+        private void HighlightDifficulty(Button selectedButton)
+        {
+            BtnDiffHard.Style = (Style)FindResource("SecondaryButtonStyle");
+            BtnDiffExpert.Style = (Style)FindResource("SecondaryButtonStyle");
+            BtnDiffMaster.Style = (Style)FindResource("SecondaryButtonStyle");
+            BtnDiffEndless.Style = (Style)FindResource("SecondaryButtonStyle");
+            selectedButton.Style = (Style)FindResource("PrimaryButtonStyle");
+        }
+
+        private void BtnStartGame_Click(object sender, RoutedEventArgs e)
+        {
+            SoundManager.PlayClick();
             MainMenuGrid.Visibility = Visibility.Collapsed;
             GameGrid.Visibility = Visibility.Visible;
             GameOverlay.Visibility = Visibility.Collapsed;
-            _viewModel.StartNewGame(4, 2048);
+
+            int target = SelectedDifficulty switch { 4 => 2048, 5 => 4096, 6 => 8192, _ => 999999 };
+            int size = SelectedDifficulty == 0 ? 4 : SelectedDifficulty;
+
+            _viewModel.StartNewGame(size, target);
+            TxtGameModeTitle.Text = SelectedDifficulty == 0 ? "Бесконечный (4x4)" : $"2048 ({SelectedDifficulty}x{SelectedDifficulty})";
+            _isGameActive = true;
             this.Focus();
         }
 
@@ -45,7 +84,13 @@ namespace Game2048
             SoundManager.PlayClick();
             GameMenuPopup.IsOpen = false;
             GameOverlay.Visibility = Visibility.Collapsed;
-            _viewModel.StartNewGame(4, 2048);
+            SaveCurrentResult();
+
+            int target = SelectedDifficulty switch { 4 => 2048, 5 => 4096, 6 => 8192, _ => 999999 };
+            int size = SelectedDifficulty == 0 ? 4 : SelectedDifficulty;
+
+            _viewModel.StartNewGame(size, target);
+            _isGameActive = true;
             this.Focus();
         }
 
@@ -60,9 +105,13 @@ namespace Game2048
         {
             SoundManager.PlayClick();
             GameMenuPopup.IsOpen = false;
+            if (GameGrid.Visibility == Visibility.Visible) SaveCurrentResult();
+
             GameGrid.Visibility = Visibility.Collapsed;
             RatingGrid.Visibility = Visibility.Collapsed;
             MainMenuGrid.Visibility = Visibility.Visible;
+            StartMenuPanel.Visibility = Visibility.Visible;
+            DifficultyPanel.Visibility = Visibility.Collapsed;
         }
 
         private void BtnMenuToggle_Click(object sender, RoutedEventArgs e)
@@ -86,14 +135,29 @@ namespace Game2048
 
             if (dir.HasValue)
             {
-                _viewModel.Move(dir.Value);
+                bool isGameEnded = _viewModel.Move(dir.Value);
 
                 var transform = new ScaleTransform(1, 1, GameBoardBorder.ActualWidth / 2, GameBoardBorder.ActualHeight / 2);
                 GameBoardBorder.RenderTransform = transform;
                 var anim = new DoubleAnimation { From = 0.99, To = 1.0, Duration = TimeSpan.FromMilliseconds(80), EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
                 transform.BeginAnimation(ScaleTransform.ScaleXProperty, anim);
                 transform.BeginAnimation(ScaleTransform.ScaleYProperty, anim);
+
+                if (isGameEnded) _isGameActive = false;
             }
+        }
+
+        private void SaveCurrentResult()
+        {
+            if (!_isGameActive) return;
+            try
+            {
+                string diffName = SelectedDifficulty == 0 ? "Бесконечный" : $"{SelectedDifficulty}x{SelectedDifficulty}";
+                int gridSize = SelectedDifficulty == 0 ? 4 : SelectedDifficulty;
+                DatabaseHelper.SaveResult(_currentPlayerName, _viewModel.GetMaxTile(), _viewModel.GetMovesCount(), _viewModel.GetScore(), TimeSpan.Zero, diffName, gridSize);
+                _isGameActive = false;
+            }
+            catch { }
         }
 
         private void BtnRating_Click(object sender, RoutedEventArgs e)
