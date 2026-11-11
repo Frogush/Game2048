@@ -10,6 +10,8 @@ namespace Game2048.GameLogic
         public int[,] Cells { get; private set; }
         public int Score { get; private set; }
         public int MovesCount { get; private set; }
+        public bool IsGameOver { get; private set; }
+        public bool IsWin { get; private set; }
         public int TargetValue { get; private set; }
 
         private Random _random = new Random();
@@ -21,6 +23,8 @@ namespace Game2048.GameLogic
             Cells = new int[size, size];
             Score = 0;
             MovesCount = 0;
+            IsGameOver = false;
+            IsWin = false;
             AddRandomTile();
             AddRandomTile();
         }
@@ -30,6 +34,8 @@ namespace Game2048.GameLogic
             Cells = new int[Size, Size];
             Score = 0;
             MovesCount = 0;
+            IsGameOver = false;
+            IsWin = false;
             AddRandomTile();
             AddRandomTile();
         }
@@ -54,6 +60,8 @@ namespace Game2048.GameLogic
             {
                 MovesCount++;
                 AddRandomTile();
+                CheckGameOver();
+                CheckWin();
             }
             return moved;
         }
@@ -123,6 +131,28 @@ namespace Game2048.GameLogic
 
             var cell = emptyCells[_random.Next(emptyCells.Count)];
             Cells[cell.r, cell.c] = _random.Next(10) < 9 ? 2 : 4;
+        }
+
+        private void CheckGameOver()
+        {
+            for (int r = 0; r < Size; r++)
+                for (int c = 0; c < Size; c++)
+                    if (Cells[r, c] == 0) return;
+
+            for (int r = 0; r < Size; r++)
+                for (int c = 0; c < Size; c++)
+                {
+                    if (r + 1 < Size && Cells[r, c] == Cells[r + 1, c]) return;
+                    if (c + 1 < Size && Cells[r, c] == Cells[r, c + 1]) return;
+                }
+            IsGameOver = true;
+        }
+
+        private void CheckWin()
+        {
+            for (int r = 0; r < Size; r++)
+                for (int c = 0; c < Size; c++)
+                    if (Cells[r, c] >= TargetValue) IsWin = true;
         }
     }
 
