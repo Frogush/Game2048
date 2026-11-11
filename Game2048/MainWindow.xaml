@@ -113,6 +113,18 @@
                     <Button Content="Рейтинг" Click="BtnRating_Click" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,0,10"/>
                     <Button Content="Выйти" Click="BtnExit_Click" Style="{StaticResource SecondaryButtonStyle}"/>
                 </StackPanel>
+                <StackPanel x:Name="DifficultyPanel" Visibility="Collapsed" Width="240">
+                    <TextBlock Text="Выберите сложность:" FontSize="18" Foreground="#776E65" HorizontalAlignment="Center" Margin="0,0,0,5"/>
+                    <TextBlock x:Name="TxtTargetGoal" Text="Цель: собрать 2048" FontSize="14" Foreground="#F65E3B" HorizontalAlignment="Center" Margin="0,0,0,15" FontWeight="Bold"/>
+                    <StackPanel Margin="0,0,0,20">
+                        <Button x:Name="BtnDiffHard" Content="Обычная (4x4)" Click="BtnDiffHard_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,10"/>
+                        <Button x:Name="BtnDiffExpert" Content="Сложная (5x5)" Click="BtnDiffExpert_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,10"/>
+                        <Button x:Name="BtnDiffMaster" Content="Экспертная (6x6)" Click="BtnDiffMaster_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,10"/>
+                        <Button x:Name="BtnDiffEndless" Content="Бесконечный" Click="BtnDiffEndless_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+                    </StackPanel>
+                    <Button Content="В бой!" Click="BtnStartGame_Click" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,0,10"/>
+                    <Button Content="← Назад" Click="BtnBackToMainMenu_Click" Style="{StaticResource PrimaryButtonStyle}" FontSize="14" Padding="10,8"/>
+                </StackPanel>
             </StackPanel>
         </Grid>
 
@@ -128,7 +140,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="2048" FontSize="40" FontWeight="Bold" Foreground="#776E65"/>
+                    <TextBlock x:Name="TxtGameModeTitle" Text="2048" FontSize="40" FontWeight="Bold" Foreground="#776E65"/>
                     <TextBlock Text="{Binding ScoreText}" FontSize="18" Foreground="#776E65" Margin="0,5,0,0"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
