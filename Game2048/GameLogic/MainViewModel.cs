@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -25,6 +26,8 @@ namespace Game2048
             set { _scoreText = value; OnPropertyChanged(); }
         }
 
+        public event Action<bool>? GameEnded;
+
         public MainViewModel() { StartNewGame(4, 2048); }
 
         public void StartNewGame(int size, int target)
@@ -35,9 +38,18 @@ namespace Game2048
 
         public bool Move(Direction dir)
         {
-            if (_board == null) return false;
+            if (_board == null || _board.IsGameOver || _board.IsWin) return true;
+
             bool moved = _board.Move(dir);
-            if (moved) UpdateView();
+            if (moved)
+            {
+                UpdateView();
+                if (_board.IsWin || _board.IsGameOver)
+                {
+                    GameEnded?.Invoke(_board.IsWin);
+                    return true;
+                }
+            }
             return false;
         }
 
@@ -61,6 +73,19 @@ namespace Game2048
             ScoreText = $"Счет: {_board.Score}";
             OnPropertyChanged(nameof(GridSize));
         }
+
+        public int GetMaxTile()
+        {
+            if (_board == null) return 0;
+            int max = 0;
+            for (int r = 0; r < _board.Size; r++)
+                for (int c = 0; c < _board.Size; c++)
+                    if (_board.Cells[r, c] > max) max = _board.Cells[r, c];
+            return max;
+        }
+
+        public int GetMovesCount() => _board?.MovesCount ?? 0;
+        public int GetScore() => _board?.Score ?? 0;
 
         private string GetColor(int value)
         {
