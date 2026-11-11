@@ -18,35 +18,62 @@ namespace Game2048
             _viewModel = new MainViewModel();
             DataContext = _viewModel;
             DatabaseHelper.Initialize();
+            SoundManager.Initialize();
+
+            _viewModel.GameEnded += (isWin) =>
+            {
+                TxtGameOverTitle.Text = isWin ? "Вы победили!" : "Игра окончена!";
+                GameOverlay.Visibility = Visibility.Visible;
+
+                if (isWin) SoundManager.PlayWin();
+                else SoundManager.PlayLose();
+            };
         }
 
         private void BtnPlay_Click(object sender, RoutedEventArgs e)
         {
+            SoundManager.PlayClick();
             MainMenuGrid.Visibility = Visibility.Collapsed;
             GameGrid.Visibility = Visibility.Visible;
+            GameOverlay.Visibility = Visibility.Collapsed;
+            _viewModel.StartNewGame(4, 2048);
+            this.Focus();
+        }
+
+        private void BtnRestartLevel_Click(object sender, RoutedEventArgs e)
+        {
+            SoundManager.PlayClick();
+            GameMenuPopup.IsOpen = false;
+            GameOverlay.Visibility = Visibility.Collapsed;
             _viewModel.StartNewGame(4, 2048);
             this.Focus();
         }
 
         private void BtnExit_Click(object sender, RoutedEventArgs e)
         {
+            SoundManager.PlayClick();
             var result = MessageBox.Show("Вы уверены, что хотите выйти из игры?", "Выход", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (result == MessageBoxResult.Yes) Application.Current.Shutdown();
         }
 
         private void BtnBackToMainMenu_Click(object sender, RoutedEventArgs e)
         {
+            SoundManager.PlayClick();
             GameMenuPopup.IsOpen = false;
             GameGrid.Visibility = Visibility.Collapsed;
             RatingGrid.Visibility = Visibility.Collapsed;
             MainMenuGrid.Visibility = Visibility.Visible;
         }
 
-        private void BtnMenuToggle_Click(object sender, RoutedEventArgs e) => GameMenuPopup.IsOpen = true;
+        private void BtnMenuToggle_Click(object sender, RoutedEventArgs e)
+        {
+            SoundManager.PlayClick();
+            GameMenuPopup.IsOpen = true;
+        }
 
         private void Window_KeyDown(object sender, KeyEventArgs e)
         {
-            if (GameGrid.Visibility != Visibility.Visible) return;
+            if (GameGrid.Visibility != Visibility.Visible || GameOverlay.Visibility == Visibility.Visible) return;
 
             Direction? dir = e.Key switch
             {
@@ -71,6 +98,7 @@ namespace Game2048
 
         private void BtnRating_Click(object sender, RoutedEventArgs e)
         {
+            SoundManager.PlayClick();
             MainMenuGrid.Visibility = Visibility.Collapsed;
             RatingGrid.Visibility = Visibility.Visible;
             ListRating.ItemsSource = null;

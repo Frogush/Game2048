@@ -40,10 +40,16 @@ namespace Game2048
         {
             if (_board == null || _board.IsGameOver || _board.IsWin) return true;
 
+            int scoreBefore = _board.Score;
             bool moved = _board.Move(dir);
+
             if (moved)
             {
+                if (_board.Score - scoreBefore > 0) SoundManager.PlayMerge();
+                else SoundManager.PlayMove();
+
                 UpdateView();
+
                 if (_board.IsWin || _board.IsGameOver)
                 {
                     GameEnded?.Invoke(_board.IsWin);
