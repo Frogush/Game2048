@@ -141,7 +141,35 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
                     <TextBlock x:Name="TxtGameModeTitle" Text="2048" FontSize="40" FontWeight="Bold" Foreground="#776E65"/>
-                    <TextBlock Text="{Binding ScoreText}" FontSize="18" Foreground="#776E65" Margin="0,5,0,0"/>
+                    <Grid VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding ScoreText}" FontSize="18" Foreground="#776E65" Margin="0,5,0,0"/>
+                        <TextBlock Grid.Column="1" Text="{Binding ScorePopupText}" FontSize="20" FontWeight="Bold" Foreground="#F65E3B" Margin="10,5,0,0" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                            <TextBlock.RenderTransform>
+                                <TranslateTransform Y="0"/>
+                            </TextBlock.RenderTransform>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsScorePopupVisible}" Value="True">
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.1"/>
+                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="0" To="-25" Duration="0:0:0.6"/>
+                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0" BeginTime="0:0:0.4" Duration="0:0:0.2"/>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
                 </StackPanel>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <Border Background="#CDC1B4" CornerRadius="20" Width="40" Height="40" Cursor="Hand" Margin="0,5,0,0">
@@ -219,13 +247,15 @@
                           AlternatingRowBackground="Transparent"
                           CanUserAddRows="False"
                           CanUserResizeColumns="False"
+                          CanUserSortColumns="True"
+                          Sorting="ListRating_Sorting"
                           SelectionMode="Single"
                           SelectionUnit="FullRow">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Игрок" Binding="{Binding PlayerName}" Width="*"/>
-                        <DataGridTextColumn Header="Макс. плитка" Binding="{Binding MaxTile}" Width="*"/>
-                        <DataGridTextColumn x:Name="ColScoreOrTime" Header="Время" Binding="{Binding ElapsedTime}" Width="*"/>
-                        <DataGridTextColumn Header="Дата" Binding="{Binding GameDate}" Width="*"/>
+                        <DataGridTextColumn Header="Игрок" Binding="{Binding PlayerName}" Width="*" SortMemberPath="PlayerName"/>
+                        <DataGridTextColumn Header="Макс. плитка" Binding="{Binding MaxTile}" Width="*" SortMemberPath="MaxTile"/>
+                        <DataGridTextColumn x:Name="ColScoreOrTime" Header="Время" Binding="{Binding ElapsedTime}" Width="*" SortMemberPath="ElapsedTime"/>
+                        <DataGridTextColumn Header="Дата" Binding="{Binding GameDate}" Width="*" SortMemberPath="GameDate"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </Border>
