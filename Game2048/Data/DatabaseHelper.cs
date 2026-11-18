@@ -65,17 +65,56 @@ namespace Game2048.Data
                 using (var connection = new SqliteConnection(connectionString))
                 {
                     connection.Open();
-                    var insertCmd = connection.CreateCommand();
-                    insertCmd.CommandText = "INSERT INTO Results (PlayerName, MaxTile, MovesCount, Score, ElapsedTime, Difficulty, GridSize, GameDate) VALUES (@Name, @Tile, @Moves, @Score, @Time, @Diff, @Grid, @Date)";
-                    insertCmd.Parameters.AddWithValue("@Name", playerName);
-                    insertCmd.Parameters.AddWithValue("@Tile", maxTile);
-                    insertCmd.Parameters.AddWithValue("@Moves", movesCount);
-                    insertCmd.Parameters.AddWithValue("@Score", score);
-                    insertCmd.Parameters.AddWithValue("@Time", elapsed.ToString(@"mm\:ss"));
-                    insertCmd.Parameters.AddWithValue("@Diff", difficulty);
-                    insertCmd.Parameters.AddWithValue("@Grid", gridSize);
-                    insertCmd.Parameters.AddWithValue("@Date", DateTime.Now.ToString("dd.MM.yyyy HH:mm"));
-                    insertCmd.ExecuteNonQuery();
+                    var checkCmd = connection.CreateCommand();
+                    checkCmd.CommandText = "SELECT Id, MaxTile, Score FROM Results WHERE PlayerName = @Name AND Difficulty = @Diff";
+                    checkCmd.Parameters.AddWithValue("@Name", playerName);
+                    checkCmd.Parameters.AddWithValue("@Diff", difficulty);
+
+                    long existingId = -1;
+                    int existingMaxTile = 0;
+                    int existingScore = 0;
+
+                    using (var reader = checkCmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            existingId = reader.GetInt64(0);
+                            existingMaxTile = reader.GetInt32(1);
+                            existingScore = reader.GetInt32(2);
+                        }
+                    }
+
+                    string timeStr = elapsed.ToString(@"mm\:ss");
+                    string dateStr = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
+
+                    bool isBetter = difficulty == "Бесконечный" ? (score > existingScore) : (maxTile > existingMaxTile);
+
+                    if (existingId != -1 && isBetter)
+                    {
+                        var updateCmd = connection.CreateCommand();
+                        updateCmd.CommandText = "UPDATE Results SET MaxTile = @Tile, MovesCount = @Moves, Score = @Score, ElapsedTime = @Time, GameDate = @Date WHERE Id = @Id";
+                        updateCmd.Parameters.AddWithValue("@Tile", maxTile);
+                        updateCmd.Parameters.AddWithValue("@Moves", movesCount);
+                        updateCmd.Parameters.AddWithValue("@Score", score);
+                        updateCmd.Parameters.AddWithValue("@Time", timeStr);
+                        updateCmd.Parameters.AddWithValue("@Date", dateStr);
+                        updateCmd.Parameters.AddWithValue("@Id", existingId);
+                        updateCmd.ExecuteNonQuery();
+                    }
+                    else if (existingId == -1)
+                    {
+                        var insertCmd = connection.CreateCommand();
+                        insertCmd.CommandText = "INSERT INTO Results (PlayerName, MaxTile, MovesCount, Score, ElapsedTime, Difficulty, GridSize, GameDate) VALUES (@Name, @Tile, @Moves, @Score, @Time, @Diff, @Grid, @Date)";
+                        insertCmd.Parameters.AddWithValue("@Name", playerName);
+                        insertCmd.Parameters.AddWithValue("@Tile", maxTile);
+                        insertCmd.Parameters.AddWithValue("@Moves", movesCount);
+                        insertCmd.Parameters.AddWithValue("@Score", score);
+                        insertCmd.Parameters.AddWithValue("@Time", timeStr);
+                        insertCmd.Parameters.AddWithValue("@Diff", difficulty);
+                        insertCmd.Parameters.AddWithValue("@Grid", gridSize);
+                        insertCmd.Parameters.AddWithValue("@Date", dateStr);
+                        insertCmd.ExecuteNonQuery();
+                    }
                 }
             }
             catch { }
@@ -90,7 +129,12 @@ namespace Game2048.Data
                 {
                     connection.Open();
                     var command = connection.CreateCommand();
-                    command.CommandText = "SELECT PlayerName, MaxTile, MovesCount, Score, ElapsedTime, GameDate FROM Results WHERE Difficulty = @Diff ORDER BY MaxTile DESC, ElapsedTime ASC";
+
+                    string orderBy = difficulty == "Бесконечный"
+                        ? "ORDER BY Score DESC, MaxTile DESC"
+                        : "ORDER BY MaxTile DESC, ElapsedTime ASC";
+
+                    command.CommandText = $"SELECT PlayerName, MaxTile, MovesCount, Score, ElapsedTime, GameDate FROM Results WHERE Difficulty = @Diff {orderBy}";
                     command.Parameters.AddWithValue("@Diff", difficulty);
 
                     using (var reader = command.ExecuteReader())
