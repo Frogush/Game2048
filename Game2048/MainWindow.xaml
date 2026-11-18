@@ -65,6 +65,25 @@
             </Setter>
         </Style>
 
+        <Style x:Key="TabButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#CDC1B4"/>
+            <Setter Property="Foreground" Value="#776E65"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,5,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style TargetType="DataGridColumnHeader">
             <Setter Property="Background" Value="#8F7A66"/>
             <Setter Property="Foreground" Value="White"/>
@@ -229,13 +248,20 @@
         <Grid x:Name="RatingGrid" Visibility="Collapsed" Margin="20">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <Grid Grid.Row="0" Margin="0,0,0,20">
                 <Button Content="← Назад" Click="BtnBackToMainMenu_Click" HorizontalAlignment="Left" Style="{StaticResource PrimaryButtonStyle}" FontSize="14" Padding="10,8"/>
                 <TextBlock Text="Таблица лидеров" FontSize="24" FontWeight="Bold" Foreground="#776E65" HorizontalAlignment="Center"/>
             </Grid>
-            <Border Grid.Row="1" Background="Transparent" Margin="0,0,0,20">
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,15">
+                <Button Content="Обычная" Click="BtnTabHard_Click" Style="{StaticResource TabButtonStyle}"/>
+                <Button Content="Сложная" Click="BtnTabExpert_Click" Style="{StaticResource TabButtonStyle}"/>
+                <Button Content="Экспертная" Click="BtnTabMaster_Click" Style="{StaticResource TabButtonStyle}"/>
+                <Button Content="Бесконечный" Click="BtnTabEndless_Click" Style="{StaticResource TabButtonStyle}"/>
+            </StackPanel>
+            <Border Grid.Row="2" Background="Transparent" Margin="0,0,0,20">
                 <DataGrid x:Name="ListRating"
                           AutoGenerateColumns="False"
                           IsReadOnly="True"

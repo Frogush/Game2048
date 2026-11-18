@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -190,8 +191,33 @@ namespace Game2048
             SoundManager.PlayClick();
             MainMenuGrid.Visibility = Visibility.Collapsed;
             RatingGrid.Visibility = Visibility.Visible;
+            LoadRating("4x4", false);
+        }
+
+        private void BtnTabHard_Click(object sender, RoutedEventArgs e) => LoadRating("4x4", false);
+        private void BtnTabExpert_Click(object sender, RoutedEventArgs e) => LoadRating("5x5", false);
+        private void BtnTabMaster_Click(object sender, RoutedEventArgs e) => LoadRating("6x6", false);
+        private void BtnTabEndless_Click(object sender, RoutedEventArgs e) => LoadRating("Бесконечный", true);
+
+        private void LoadRating(string diff, bool isEndless)
+        {
+            SoundManager.PlayClick();
+
+            if (isEndless)
+            {
+                ColScoreOrTime.Header = "Очки";
+                ColScoreOrTime.Binding = new Binding("Score");
+                ColScoreOrTime.SortMemberPath = "Score";
+            }
+            else
+            {
+                ColScoreOrTime.Header = "Время";
+                ColScoreOrTime.Binding = new Binding("ElapsedTime");
+                ColScoreOrTime.SortMemberPath = "ElapsedTime";
+            }
+
             ListRating.ItemsSource = null;
-            ListRating.ItemsSource = DatabaseHelper.GetLeaderboard("4x4");
+            ListRating.ItemsSource = DatabaseHelper.GetLeaderboard(diff);
         }
 
         private void ListRating_Sorting(object sender, DataGridSortingEventArgs e)
