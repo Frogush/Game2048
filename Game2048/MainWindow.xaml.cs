@@ -193,5 +193,10 @@ namespace Game2048
             ListRating.ItemsSource = null;
             ListRating.ItemsSource = DatabaseHelper.GetLeaderboard("4x4");
         }
+
+        private void ListRating_Sorting(object sender, DataGridSortingEventArgs e)
+        {
+            e.Handled = false;
+        }
     }
 }

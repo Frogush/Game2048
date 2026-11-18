@@ -26,6 +26,21 @@ namespace Game2048
             set { _scoreText = value; OnPropertyChanged(); }
         }
 
+        private string _scorePopupText = string.Empty;
+        public string ScorePopupText
+        {
+            get => _scorePopupText;
+            set { _scorePopupText = value; OnPropertyChanged(); }
+        }
+
+        private bool _isScorePopupVisible;
+        public bool IsScorePopupVisible
+        {
+            get => _isScorePopupVisible;
+            set { _isScorePopupVisible = value; OnPropertyChanged(); }
+        }
+
+        private int _lastScore;
         public event Action<bool>? GameEnded;
 
         public MainViewModel() { StartNewGame(4, 2048); }
@@ -33,6 +48,7 @@ namespace Game2048
         public void StartNewGame(int size, int target)
         {
             _board = new GameBoard(size, target);
+            _lastScore = 0;
             UpdateView();
         }
 
@@ -45,9 +61,31 @@ namespace Game2048
 
             if (moved)
             {
-                if (_board.Score - scoreBefore > 0) SoundManager.PlayMerge();
-                else SoundManager.PlayMove();
+                int gained = _board.Score - scoreBefore;
 
+                if (gained > 0)
+                {
+                    SoundManager.PlayMerge();
+                    ScorePopupText = $"+{gained}";
+
+                    IsScorePopupVisible = true;
+                    System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(new Action(() =>
+                    {
+                        System.Threading.Tasks.Task.Delay(800).ContinueWith(_ =>
+                        {
+                            System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                            {
+                                IsScorePopupVisible = false;
+                            });
+                        });
+                    }));
+                }
+                else
+                {
+                    SoundManager.PlayMove();
+                }
+
+                _lastScore = _board.Score;
                 UpdateView();
 
                 if (_board.IsWin || _board.IsGameOver)
