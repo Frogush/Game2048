@@ -15,6 +15,7 @@ namespace Game2048
         private string _currentPlayerName = "Игрок";
         private MainViewModel _viewModel;
         private bool _isGameActive = false;
+        private DateTime _gameStartTime;
 
         public MainWindow()
         {
@@ -75,6 +76,24 @@ namespace Game2048
 
             _viewModel.StartNewGame(size, target);
             TxtGameModeTitle.Text = SelectedDifficulty == 0 ? "Бесконечный (4x4)" : $"2048 ({SelectedDifficulty}x{SelectedDifficulty})";
+
+            _gameStartTime = DateTime.Now;
+            _isGameActive = true;
+            this.Focus();
+        }
+
+        private void BtnNewGame_Click(object sender, RoutedEventArgs e)
+        {
+            SoundManager.PlayClick();
+            GameMenuPopup.IsOpen = false;
+            GameOverlay.Visibility = Visibility.Collapsed;
+            SaveCurrentResult();
+
+            int target = SelectedDifficulty switch { 4 => 2048, 5 => 4096, 6 => 8192, _ => 999999 };
+            int size = SelectedDifficulty == 0 ? 4 : SelectedDifficulty;
+
+            _viewModel.StartNewGame(size, target);
+            _gameStartTime = DateTime.Now;
             _isGameActive = true;
             this.Focus();
         }
@@ -90,6 +109,7 @@ namespace Game2048
             int size = SelectedDifficulty == 0 ? 4 : SelectedDifficulty;
 
             _viewModel.StartNewGame(size, target);
+            _gameStartTime = DateTime.Now;
             _isGameActive = true;
             this.Focus();
         }
@@ -153,8 +173,13 @@ namespace Game2048
             try
             {
                 string diffName = SelectedDifficulty == 0 ? "Бесконечный" : $"{SelectedDifficulty}x{SelectedDifficulty}";
+                int maxTile = _viewModel.GetMaxTile();
+                int moves = _viewModel.GetMovesCount();
+                int score = _viewModel.GetScore();
                 int gridSize = SelectedDifficulty == 0 ? 4 : SelectedDifficulty;
-                DatabaseHelper.SaveResult(_currentPlayerName, _viewModel.GetMaxTile(), _viewModel.GetMovesCount(), _viewModel.GetScore(), TimeSpan.Zero, diffName, gridSize);
+                TimeSpan elapsed = DateTime.Now - _gameStartTime;
+
+                DatabaseHelper.SaveResult(_currentPlayerName, maxTile, moves, score, elapsed, diffName, gridSize);
                 _isGameActive = false;
             }
             catch { }
