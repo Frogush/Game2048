@@ -38,6 +38,35 @@ namespace Game2048
             };
         }
 
+        private void BtnOpenProfile_Click(object sender, MouseButtonEventArgs e)
+        {
+            SoundManager.PlayClick();
+            MainMenuGrid.Visibility = Visibility.Collapsed;
+            ProfileGrid.Visibility = Visibility.Visible;
+            TxtEditNickname.Text = _currentPlayerName;
+            BtnSaveNickname.IsEnabled = false;
+        }
+
+        private void TxtEditNickname_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            BtnSaveNickname.IsEnabled = !string.IsNullOrWhiteSpace(TxtEditNickname.Text) && TxtEditNickname.Text.Trim() != _currentPlayerName;
+        }
+
+        private void BtnSaveNickname_Click(object sender, RoutedEventArgs e)
+        {
+            SoundManager.PlayClick();
+            string newName = TxtEditNickname.Text.Trim();
+            if (string.IsNullOrWhiteSpace(newName) || newName == _currentPlayerName) return;
+
+            _currentPlayerName = newName;
+            TxtProfileName.Text = _currentPlayerName;
+            BtnSaveNickname.IsEnabled = false;
+
+            TxtSaveStatus.Opacity = 1;
+            var fadeOut = new DoubleAnimation { From = 1, To = 0, BeginTime = TimeSpan.FromSeconds(2.5), Duration = TimeSpan.FromMilliseconds(500) };
+            TxtSaveStatus.BeginAnimation(OpacityProperty, fadeOut);
+        }
+
         private void BtnPlay_Click(object sender, RoutedEventArgs e)
         {
             SoundManager.PlayClick();
@@ -129,6 +158,7 @@ namespace Game2048
             if (GameGrid.Visibility == Visibility.Visible) SaveCurrentResult();
 
             GameGrid.Visibility = Visibility.Collapsed;
+            ProfileGrid.Visibility = Visibility.Collapsed;
             RatingGrid.Visibility = Visibility.Collapsed;
             MainMenuGrid.Visibility = Visibility.Visible;
             StartMenuPanel.Visibility = Visibility.Visible;
