@@ -154,6 +154,40 @@ namespace Game2048.GameLogic
                 for (int c = 0; c < Size; c++)
                     if (Cells[r, c] >= TargetValue) IsWin = true;
         }
+
+        public string Serialize()
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int r = 0; r < Size; r++)
+            {
+                for (int c = 0; c < Size; c++)
+                {
+                    sb.Append(Cells[r, c]);
+                    if (c < Size - 1) sb.Append(",");
+                }
+                if (r < Size - 1) sb.Append(";");
+            }
+            return sb.ToString();
+        }
+
+        public void Deserialize(string state)
+        {
+            var rows = state.Split(';');
+            for (int r = 0; r < Size; r++)
+            {
+                var cells = rows[r].Split(',');
+                for (int c = 0; c < Size; c++)
+                {
+                    Cells[r, c] = int.Parse(cells[c]);
+                }
+            }
+        }
+
+        public void SetScoreAndMoves(int score, int moves)
+        {
+            Score = score;
+            MovesCount = moves;
+        }
     }
 
     public enum Direction { Left, Right, Up, Down }
