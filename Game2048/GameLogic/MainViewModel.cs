@@ -130,6 +130,16 @@ namespace Game2048
 
         public int GetMovesCount() => _board?.MovesCount ?? 0;
         public int GetScore() => _board?.Score ?? 0;
+        public string SerializeBoard() => _board?.Serialize() ?? "";
+
+        public void LoadGame(string state, int score, int moves, int gridSize, int target)
+        {
+            _board = new GameBoard(gridSize, target);
+            _board.Deserialize(state);
+            _board.SetScoreAndMoves(score, moves);
+            _lastScore = score;
+            UpdateView();
+        }
 
         private string GetColor(int value)
         {
