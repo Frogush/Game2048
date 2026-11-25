@@ -125,6 +125,15 @@
 
     <Grid>
         <Grid x:Name="MainMenuGrid">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20">
+                <Border Background="#CDC1B4" CornerRadius="5" Padding="10,5" Cursor="Hand" MouseLeftButtonUp="BtnOpenProfile_Click" Margin="0,0,10,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="👤 " FontSize="16" Foreground="#776E65" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtProfileName" Text="Игрок" FontSize="16" FontWeight="Bold" Foreground="#776E65" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                 <TextBlock Text="2048" FontSize="60" FontWeight="Bold" Foreground="#776E65" HorizontalAlignment="Center" Margin="0,0,0,30"/>
                 <StackPanel x:Name="StartMenuPanel" Width="240">
@@ -145,6 +154,56 @@
                     <Button Content="← Назад" Click="BtnBackToMainMenu_Click" Style="{StaticResource PrimaryButtonStyle}" FontSize="14" Padding="10,8"/>
                 </StackPanel>
             </StackPanel>
+        </Grid>
+
+        <Grid x:Name="ProfileGrid" Visibility="Collapsed" Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,20">
+                <Button Content="← Назад" Click="BtnBackToMainMenu_Click" HorizontalAlignment="Left" Style="{StaticResource PrimaryButtonStyle}" FontSize="14" Padding="10,8"/>
+                <TextBlock Text="Профиль" FontSize="24" FontWeight="Bold" Foreground="#776E65" HorizontalAlignment="Center"/>
+            </Grid>
+
+            <StackPanel Grid.Row="1" Margin="0,0,0,30" HorizontalAlignment="Center">
+                <TextBlock Text="Ваш никнейм:" FontSize="16" Foreground="#776E65" HorizontalAlignment="Center"/>
+                <Grid Margin="0,10" Width="300">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="TxtEditNickname" FontSize="18" Padding="10" Grid.Column="0" TextChanged="TxtEditNickname_TextChanged"/>
+                    <Button x:Name="BtnSaveNickname" Content="Обновить" Click="BtnSaveNickname_Click" Style="{StaticResource PrimaryButtonStyle}" Grid.Column="1" Margin="10,0,0,0" IsEnabled="False"/>
+                </Grid>
+
+                <TextBlock x:Name="TxtSaveStatus" Text="Никнейм успешно обновлен!" FontSize="14" Foreground="#4CAF50" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10,0,0" Opacity="0"/>
+            </StackPanel>
+
+            <Border Grid.Row="2" Background="Transparent" Margin="0,0,0,20">
+                <DataGrid x:Name="ListMyStats"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="None"
+                          Background="Transparent"
+                          BorderThickness="0"
+                          RowBackground="Transparent"
+                          AlternatingRowBackground="Transparent"
+                          CanUserAddRows="False"
+                          CanUserResizeColumns="False"
+                          CanUserSortColumns="False"
+                          SelectionMode="Single"
+                          SelectionUnit="FullRow">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Сложность" Binding="{Binding Difficulty}" Width="*"/>
+                        <DataGridTextColumn Header="Мой рекорд" Binding="{Binding MaxTile}" Width="*"/>
+                        <DataGridTextColumn Header="Место" Binding="{Binding Place}" Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
         </Grid>
 
         <Grid x:Name="GameGrid" Margin="20" Visibility="Collapsed">
