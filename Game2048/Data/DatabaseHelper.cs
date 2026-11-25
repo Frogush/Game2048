@@ -15,6 +15,13 @@ namespace Game2048.Data
         public string GameDate { get; set; } = string.Empty;
     }
 
+    public class PlayerRecord
+    {
+        public string Difficulty { get; set; } = string.Empty;
+        public int MaxTile { get; set; }
+        public int Place { get; set; }
+    }
+
     public static class DatabaseHelper
     {
         private static string dbPath = "GameDatabase.sqlite";
@@ -56,6 +63,23 @@ namespace Game2048.Data
             {
                 MessageBox.Show($"Ошибка инициализации БД: {ex.Message}");
             }
+        }
+
+        public static void UpdatePlayerName(string oldName, string newName)
+        {
+            try
+            {
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+                    var cmd = connection.CreateCommand();
+                    cmd.CommandText = "UPDATE Results SET PlayerName = @New WHERE PlayerName = @Old; UPDATE SavedGames SET PlayerName = @New WHERE PlayerName = @Old;";
+                    cmd.Parameters.AddWithValue("@New", newName);
+                    cmd.Parameters.AddWithValue("@Old", oldName);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch { }
         }
 
         public static void SaveResult(string playerName, int maxTile, int movesCount, int score, TimeSpan elapsed, string difficulty, int gridSize)
@@ -156,6 +180,97 @@ namespace Game2048.Data
             }
             catch { }
             return records;
+        }
+
+        public static List<PlayerRecord> GetPlayerStats(string playerName)
+        {
+            var stats = new List<PlayerRecord>();
+            try
+            {
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+                    var cmd = connection.CreateCommand();
+                    cmd.CommandText = "SELECT Difficulty, MaxTile FROM Results WHERE PlayerName = @Name";
+                    cmd.Parameters.AddWithValue("@Name", playerName);
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            stats.Add(new PlayerRecord
+                            {
+                                Difficulty = reader.GetString(0),
+                                MaxTile = reader.GetInt32(1),
+                                Place = 1
+                            });
+                        }
+                    }
+                }
+            }
+            catch { }
+            return stats;
+        }
+
+        public static void SaveGameState(string playerName, string boardState, int score, int moves, int gridSize, int target, string difficulty)
+        {
+            try
+            {
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+                    var cmd = connection.CreateCommand();
+                    cmd.CommandText = @"INSERT OR REPLACE INTO SavedGames (PlayerName, BoardState, Score, Moves, GridSize, Target, Difficulty)
+                                        VALUES (@Name, @State, @Score, @Moves, @Grid, @Target, @Diff)";
+                    cmd.Parameters.AddWithValue("@Name", playerName);
+                    cmd.Parameters.AddWithValue("@State", boardState);
+                    cmd.Parameters.AddWithValue("@Score", score);
+                    cmd.Parameters.AddWithValue("@Moves", moves);
+                    cmd.Parameters.AddWithValue("@Grid", gridSize);
+                    cmd.Parameters.AddWithValue("@Target", target);
+                    cmd.Parameters.AddWithValue("@Diff", difficulty);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch { }
+        }
+
+        public static (string state, int score, int moves, int gridSize, int target, string diff)? LoadGameState(string playerName)
+        {
+            try
+            {
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+                    var cmd = connection.CreateCommand();
+                    cmd.CommandText = "SELECT BoardState, Score, Moves, GridSize, Target, Difficulty FROM SavedGames WHERE PlayerName = @Name";
+                    cmd.Parameters.AddWithValue("@Name", playerName);
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            return (reader.GetString(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetInt32(3), reader.GetInt32(4), reader.GetString(5));
+                        }
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        public static void DeleteGameState(string playerName)
+        {
+            try
+            {
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+                    var cmd = connection.CreateCommand();
+                    cmd.CommandText = "DELETE FROM SavedGames WHERE PlayerName = @Name";
+                    cmd.Parameters.AddWithValue("@Name", playerName);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch { }
         }
     }
 }

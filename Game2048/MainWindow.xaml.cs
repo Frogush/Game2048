@@ -38,6 +38,33 @@ namespace Game2048
             };
         }
 
+        private void TxtNickname_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter) BtnLogin_Click(sender, e);
+        }
+
+        private void BtnLogin_Click(object sender, RoutedEventArgs e)
+        {
+            SoundManager.PlayClick();
+            _currentPlayerName = string.IsNullOrWhiteSpace(TxtNickname.Text) ? "Игрок" : TxtNickname.Text.Trim();
+            TxtProfileName.Text = _currentPlayerName;
+            TxtEditNickname.Text = _currentPlayerName;
+            LoginGrid.Visibility = Visibility.Collapsed;
+            MainMenuGrid.Visibility = Visibility.Visible;
+
+            var savedGame = DatabaseHelper.LoadGameState(_currentPlayerName);
+            BtnContinueGame.Visibility = savedGame != null ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void BtnChangeUser_Click(object sender, RoutedEventArgs e)
+        {
+            SoundManager.PlayClick();
+            _currentPlayerName = "Игрок";
+            TxtNickname.Text = "";
+            MainMenuGrid.Visibility = Visibility.Collapsed;
+            LoginGrid.Visibility = Visibility.Visible;
+        }
+
         private void BtnOpenProfile_Click(object sender, MouseButtonEventArgs e)
         {
             SoundManager.PlayClick();
@@ -45,6 +72,9 @@ namespace Game2048
             ProfileGrid.Visibility = Visibility.Visible;
             TxtEditNickname.Text = _currentPlayerName;
             BtnSaveNickname.IsEnabled = false;
+
+            ListMyStats.ItemsSource = null;
+            ListMyStats.ItemsSource = DatabaseHelper.GetPlayerStats(_currentPlayerName);
         }
 
         private void TxtEditNickname_TextChanged(object sender, TextChangedEventArgs e)
@@ -58,6 +88,8 @@ namespace Game2048
             string newName = TxtEditNickname.Text.Trim();
             if (string.IsNullOrWhiteSpace(newName) || newName == _currentPlayerName) return;
 
+            DatabaseHelper.UpdatePlayerName(_currentPlayerName, newName);
+
             _currentPlayerName = newName;
             TxtProfileName.Text = _currentPlayerName;
             BtnSaveNickname.IsEnabled = false;
@@ -65,6 +97,9 @@ namespace Game2048
             TxtSaveStatus.Opacity = 1;
             var fadeOut = new DoubleAnimation { From = 1, To = 0, BeginTime = TimeSpan.FromSeconds(2.5), Duration = TimeSpan.FromMilliseconds(500) };
             TxtSaveStatus.BeginAnimation(OpacityProperty, fadeOut);
+
+            ListMyStats.ItemsSource = null;
+            ListMyStats.ItemsSource = DatabaseHelper.GetPlayerStats(_currentPlayerName);
         }
 
         private void BtnPlay_Click(object sender, RoutedEventArgs e)
@@ -104,12 +139,35 @@ namespace Game2048
             int target = SelectedDifficulty switch { 4 => 2048, 5 => 4096, 6 => 8192, _ => 999999 };
             int size = SelectedDifficulty == 0 ? 4 : SelectedDifficulty;
 
+            DatabaseHelper.DeleteGameState(_currentPlayerName);
+
             _viewModel.StartNewGame(size, target);
             TxtGameModeTitle.Text = SelectedDifficulty == 0 ? "Бесконечный (4x4)" : $"2048 ({SelectedDifficulty}x{SelectedDifficulty})";
 
             _gameStartTime = DateTime.Now;
             _isGameActive = true;
             this.Focus();
+        }
+
+        private void BtnContinueGame_Click(object sender, RoutedEventArgs e)
+        {
+            SoundManager.PlayClick();
+            var saved = DatabaseHelper.LoadGameState(_currentPlayerName);
+            if (saved != null)
+            {
+                MainMenuGrid.Visibility = Visibility.Collapsed;
+                GameGrid.Visibility = Visibility.Visible;
+                GameOverlay.Visibility = Visibility.Collapsed;
+
+                _viewModel.LoadGame(saved.Value.state, saved.Value.score, saved.Value.moves, saved.Value.gridSize, saved.Value.target);
+                TxtGameModeTitle.Text = saved.Value.diff == "Бесконечный" ? "Бесконечный (4x4)" : $"2048 ({saved.Value.gridSize}x{saved.Value.gridSize})";
+
+                SelectedDifficulty = saved.Value.diff == "Бесконечный" ? 0 : saved.Value.gridSize;
+
+                _gameStartTime = DateTime.Now;
+                _isGameActive = true;
+                this.Focus();
+            }
         }
 
         private void BtnNewGame_Click(object sender, RoutedEventArgs e)
@@ -121,6 +179,7 @@ namespace Game2048
 
             int target = SelectedDifficulty switch { 4 => 2048, 5 => 4096, 6 => 8192, _ => 999999 };
             int size = SelectedDifficulty == 0 ? 4 : SelectedDifficulty;
+            DatabaseHelper.DeleteGameState(_currentPlayerName);
 
             _viewModel.StartNewGame(size, target);
             _gameStartTime = DateTime.Now;
@@ -137,6 +196,7 @@ namespace Game2048
 
             int target = SelectedDifficulty switch { 4 => 2048, 5 => 4096, 6 => 8192, _ => 999999 };
             int size = SelectedDifficulty == 0 ? 4 : SelectedDifficulty;
+            DatabaseHelper.DeleteGameState(_currentPlayerName);
 
             _viewModel.StartNewGame(size, target);
             _gameStartTime = DateTime.Now;
@@ -155,7 +215,16 @@ namespace Game2048
         {
             SoundManager.PlayClick();
             GameMenuPopup.IsOpen = false;
-            if (GameGrid.Visibility == Visibility.Visible) SaveCurrentResult();
+
+            if (GameGrid.Visibility == Visibility.Visible && _isGameActive)
+            {
+                string diffName = SelectedDifficulty == 0 ? "Бесконечный" : $"{SelectedDifficulty}x{SelectedDifficulty}";
+                int size = SelectedDifficulty == 0 ? 4 : SelectedDifficulty;
+                int target = SelectedDifficulty switch { 4 => 2048, 5 => 4096, 6 => 8192, _ => 999999 };
+
+                DatabaseHelper.SaveGameState(_currentPlayerName, _viewModel.SerializeBoard(), _viewModel.GetScore(), _viewModel.GetMovesCount(), size, target, diffName);
+                SaveCurrentResult();
+            }
 
             GameGrid.Visibility = Visibility.Collapsed;
             ProfileGrid.Visibility = Visibility.Collapsed;
@@ -163,6 +232,8 @@ namespace Game2048
             MainMenuGrid.Visibility = Visibility.Visible;
             StartMenuPanel.Visibility = Visibility.Visible;
             DifficultyPanel.Visibility = Visibility.Collapsed;
+
+            BtnContinueGame.Visibility = DatabaseHelper.LoadGameState(_currentPlayerName) != null ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void BtnMenuToggle_Click(object sender, RoutedEventArgs e)
