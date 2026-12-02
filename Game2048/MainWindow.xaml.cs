@@ -1,12 +1,12 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Game2048.Data;
 using Game2048.GameLogic;
+using System.Windows.Data;
 
 namespace Game2048
 {
@@ -38,6 +38,7 @@ namespace Game2048
             };
         }
 
+        // --- АВТОРИЗАЦИЯ ---
         private void TxtNickname_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter) BtnLogin_Click(sender, e);
@@ -65,6 +66,7 @@ namespace Game2048
             LoginGrid.Visibility = Visibility.Visible;
         }
 
+        // --- ПРОФИЛЬ ---
         private void BtnOpenProfile_Click(object sender, MouseButtonEventArgs e)
         {
             SoundManager.PlayClick();
@@ -94,7 +96,10 @@ namespace Game2048
             TxtProfileName.Text = _currentPlayerName;
             BtnSaveNickname.IsEnabled = false;
 
+            // Показываем надпись "Сохранено!"
             TxtSaveStatus.Opacity = 1;
+
+            // Прячем её через 2.5 секунды с плавным затуханием
             var fadeOut = new DoubleAnimation { From = 1, To = 0, BeginTime = TimeSpan.FromSeconds(2.5), Duration = TimeSpan.FromMilliseconds(500) };
             TxtSaveStatus.BeginAnimation(OpacityProperty, fadeOut);
 
@@ -102,6 +107,7 @@ namespace Game2048
             ListMyStats.ItemsSource = DatabaseHelper.GetPlayerStats(_currentPlayerName);
         }
 
+        // --- ГЛАВНОЕ МЕНЮ ---
         private void BtnPlay_Click(object sender, RoutedEventArgs e)
         {
             SoundManager.PlayClick();
@@ -109,6 +115,14 @@ namespace Game2048
             DifficultyPanel.Visibility = Visibility.Visible;
         }
 
+        private void BtnExit_Click(object sender, RoutedEventArgs e)
+        {
+            SoundManager.PlayClick();
+            var result = MessageBox.Show("Вы уверены, что хотите выйти из игры?", "Выход", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (result == MessageBoxResult.Yes) Application.Current.Shutdown();
+        }
+
+        // --- ВЫБОР СЛОЖНОСТИ ---
         private void BtnDiffHard_Click(object sender, RoutedEventArgs e) { SoundManager.PlayClick(); SelectedDifficulty = 4; HighlightDifficulty(BtnDiffHard); TxtTargetGoal.Text = "Цель: собрать 2048"; }
         private void BtnDiffExpert_Click(object sender, RoutedEventArgs e) { SoundManager.PlayClick(); SelectedDifficulty = 5; HighlightDifficulty(BtnDiffExpert); TxtTargetGoal.Text = "Цель: собрать 4096"; }
         private void BtnDiffMaster_Click(object sender, RoutedEventArgs e) { SoundManager.PlayClick(); SelectedDifficulty = 6; HighlightDifficulty(BtnDiffMaster); TxtTargetGoal.Text = "Цель: собрать 8192"; }
@@ -129,6 +143,7 @@ namespace Game2048
             selectedButton.Style = (Style)FindResource("PrimaryButtonStyle");
         }
 
+        // --- СТАРТ И ПРОДОЛЖЕНИЕ ИГРЫ ---
         private void BtnStartGame_Click(object sender, RoutedEventArgs e)
         {
             SoundManager.PlayClick();
@@ -139,6 +154,7 @@ namespace Game2048
             int target = SelectedDifficulty switch { 4 => 2048, 5 => 4096, 6 => 8192, _ => 999999 };
             int size = SelectedDifficulty == 0 ? 4 : SelectedDifficulty;
 
+            string diffName = SelectedDifficulty == 0 ? "Бесконечный" : $"{SelectedDifficulty}x{SelectedDifficulty}";
             DatabaseHelper.DeleteGameState(_currentPlayerName);
 
             _viewModel.StartNewGame(size, target);
@@ -204,13 +220,6 @@ namespace Game2048
             this.Focus();
         }
 
-        private void BtnExit_Click(object sender, RoutedEventArgs e)
-        {
-            SoundManager.PlayClick();
-            var result = MessageBox.Show("Вы уверены, что хотите выйти из игры?", "Выход", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (result == MessageBoxResult.Yes) Application.Current.Shutdown();
-        }
-
         private void BtnBackToMainMenu_Click(object sender, RoutedEventArgs e)
         {
             SoundManager.PlayClick();
@@ -236,12 +245,9 @@ namespace Game2048
             BtnContinueGame.Visibility = DatabaseHelper.LoadGameState(_currentPlayerName) != null ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        private void BtnMenuToggle_Click(object sender, RoutedEventArgs e)
-        {
-            SoundManager.PlayClick();
-            GameMenuPopup.IsOpen = true;
-        }
+        private void BtnMenuToggle_Click(object sender, RoutedEventArgs e) { SoundManager.PlayClick(); GameMenuPopup.IsOpen = true; }
 
+        // --- ИГРОВОЙ ЭКРАН (ОБРАБОТКА КЛАВИШ) ---
         private void Window_KeyDown(object sender, KeyEventArgs e)
         {
             if (GameGrid.Visibility != Visibility.Visible || GameOverlay.Visibility == Visibility.Visible) return;
@@ -287,6 +293,7 @@ namespace Game2048
             catch { }
         }
 
+        // --- РЕЙТИНГ И СОРТИРОВКА ---
         private void BtnRating_Click(object sender, RoutedEventArgs e)
         {
             SoundManager.PlayClick();
