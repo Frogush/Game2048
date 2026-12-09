@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Windows;
 using Microsoft.Data.Sqlite;
+using System.Windows;
+using System.Linq;
 
 namespace Game2048.Data
 {
@@ -13,6 +14,13 @@ namespace Game2048.Data
         public int Score { get; set; }
         public string ElapsedTime { get; set; } = string.Empty;
         public string GameDate { get; set; } = string.Empty;
+    }
+
+    public class PlayerRecord
+    {
+        public string Difficulty { get; set; } = string.Empty;
+        public int MaxTile { get; set; }
+        public int Place { get; set; }
     }
 
     public static class DatabaseHelper
@@ -27,6 +35,7 @@ namespace Game2048.Data
                 using (var connection = new SqliteConnection(connectionString))
                 {
                     connection.Open();
+
                     var command = connection.CreateCommand();
                     command.CommandText = @"
                         CREATE TABLE IF NOT EXISTS Results (
@@ -34,8 +43,6 @@ namespace Game2048.Data
                             PlayerName TEXT NOT NULL,
                             MaxTile INTEGER NOT NULL,
                             MovesCount INTEGER NOT NULL,
-                            Score INTEGER DEFAULT 0,
-                            ElapsedTime TEXT DEFAULT '00:00',
                             Difficulty TEXT NOT NULL,
                             GridSize INTEGER NOT NULL,
                             GameDate TEXT NOT NULL
@@ -50,12 +57,114 @@ namespace Game2048.Data
                             Difficulty TEXT NOT NULL
                         );";
                     command.ExecuteNonQuery();
+
+                    // Миграция старых БД (добавляем колонки, если их нет)
+                    var checkColumnsCmd = connection.CreateCommand();
+                    checkColumnsCmd.CommandText = "PRAGMA table_info(Results);";
+                    bool hasScore = false, hasElapsedTime = false;
+                    using (var reader = checkColumnsCmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            string colName = reader.GetString(1);
+                            if (colName == "Score") hasScore = true;
+                            if (colName == "ElapsedTime") hasElapsedTime = true;
+                        }
+                    }
+
+                    if (!hasScore)
+                    {
+                        var alterCmd = connection.CreateCommand();
+                        alterCmd.CommandText = "ALTER TABLE Results ADD COLUMN Score INTEGER DEFAULT 0;";
+                        alterCmd.ExecuteNonQuery();
+                    }
+                    if (!hasElapsedTime)
+                    {
+                        var alterCmd = connection.CreateCommand();
+                        alterCmd.CommandText = "ALTER TABLE Results ADD COLUMN ElapsedTime TEXT DEFAULT '00:00';";
+                        alterCmd.ExecuteNonQuery();
+                    }
+
+                    // Проверяем, есть ли записи. Если база пустая — заполняем ботами!
+                    var countCmd = connection.CreateCommand();
+                    countCmd.CommandText = "SELECT COUNT(*) FROM Results";
+                    long count = (long)countCmd.ExecuteScalar();
+
+                    if (count == 0)
+                    {
+                        SeedFakeData(connection);
+                    }
                 }
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Ошибка инициализации БД: {ex.Message}");
             }
+        }
+
+        // --- Генерация фейковых игроков для аркадного топа ---
+        private static void SeedFakeData(SqliteConnection connection)
+        {
+            var fakePlayers = new List<(string Name, int MaxTile4, string Time4, int MaxTile5, string Time5, int MaxTile6, string Time6, int ScoreEndless)>
+            {
+                ("PixelMaster", 2048, "05:12", 4096, "08:45", 8192, "12:30", 85000),
+                ("RetroKing", 2048, "06:30", 4096, "09:10", 4096, "10:15", 72000),
+                ("NeonRider", 1024, "04:15", 2048, "06:20", 4096, "08:50", 65000),
+                ("ByteBlaster", 2048, "07:45", 2048, "05:55", 8192, "15:40", 92000),
+                ("ArcadeWizard", 4096, "12:20", 4096, "14:10", 4096, "11:20", 78000),
+                ("GhostGamer", 1024, "05:00", 1024, "04:30", 2048, "07:15", 45000),
+                ("CoinDropper", 512, "03:10", 1024, "05:45", 1024, "06:00", 32000),
+                ("8BitHero", 2048, "08:00", 2048, "07:30", 4096, "09:45", 58000),
+                ("SynthWave", 4096, "10:15", 8192, "18:20", 8192, "20:10", 110000),
+                ("CrtLover", 1024, "06:40", 2048, "08:15", 2048, "07:50", 49000),
+                ("JoystickJunkie", 2048, "09:30", 1024, "06:10", 4096, "13:05", 61000)
+            };
+
+            string date = DateTime.Now.AddDays(-5).ToString("dd.MM.yyyy HH:mm");
+
+            foreach (var p in fakePlayers)
+            {
+                // Вставляем 4x4
+                InsertSeed(connection, p.Name, p.MaxTile4, p.Time4, 4, p.MaxTile4 * 10, date);
+                // Вставляем 5x5
+                InsertSeed(connection, p.Name, p.MaxTile5, p.Time5, 5, p.MaxTile5 * 10, date);
+                // Вставляем 6x6
+                InsertSeed(connection, p.Name, p.MaxTile6, p.Time6, 6, p.MaxTile6 * 10, date);
+                // Вставляем Бесконечный
+                InsertSeed(connection, p.Name, p.MaxTile4, p.Time4, 4, p.ScoreEndless, date, "Бесконечный");
+            }
+        }
+
+        private static void InsertSeed(SqliteConnection conn, string name, int maxTile, string time, int grid, int score, string date, string diffName = null)
+        {
+            diffName ??= $"{grid}x{grid}";
+            var cmd = conn.CreateCommand();
+            cmd.CommandText = "INSERT INTO Results (PlayerName, MaxTile, MovesCount, Score, ElapsedTime, Difficulty, GridSize, GameDate) VALUES (@Name, @Tile, 0, @Score, @Time, @Diff, @Grid, @Date)";
+            cmd.Parameters.AddWithValue("@Name", name);
+            cmd.Parameters.AddWithValue("@Tile", maxTile);
+            cmd.Parameters.AddWithValue("@Score", score);
+            cmd.Parameters.AddWithValue("@Time", time);
+            cmd.Parameters.AddWithValue("@Diff", diffName);
+            cmd.Parameters.AddWithValue("@Grid", grid);
+            cmd.Parameters.AddWithValue("@Date", date);
+            cmd.ExecuteNonQuery();
+        }
+
+        public static void UpdatePlayerName(string oldName, string newName)
+        {
+            try
+            {
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+                    var cmd = connection.CreateCommand();
+                    cmd.CommandText = "UPDATE Results SET PlayerName = @New WHERE PlayerName = @Old; UPDATE SavedGames SET PlayerName = @New WHERE PlayerName = @Old;";
+                    cmd.Parameters.AddWithValue("@New", newName);
+                    cmd.Parameters.AddWithValue("@Old", oldName);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch { }
         }
 
         public static void SaveResult(string playerName, int maxTile, int movesCount, int score, TimeSpan elapsed, string difficulty, int gridSize)
@@ -76,17 +185,13 @@ namespace Game2048.Data
 
                     using (var reader = checkCmd.ExecuteReader())
                     {
-                        if (reader.Read())
-                        {
-                            existingId = reader.GetInt64(0);
-                            existingMaxTile = reader.GetInt32(1);
-                            existingScore = reader.GetInt32(2);
-                        }
+                        if (reader.Read()) { existingId = reader.GetInt64(0); existingMaxTile = reader.GetInt32(1); existingScore = reader.GetInt32(2); }
                     }
 
                     string timeStr = elapsed.ToString(@"mm\:ss");
                     string dateStr = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
 
+                    // В бесконечном режиме сравниваем по очкам, в остальных по макс. плитке
                     bool isBetter = difficulty == "Бесконечный" ? (score > existingScore) : (maxTile > existingMaxTile);
 
                     if (existingId != -1 && isBetter)
@@ -130,6 +235,7 @@ namespace Game2048.Data
                     connection.Open();
                     var command = connection.CreateCommand();
 
+                    // Для бесконечного сортируем по очкам, для остальных по макс. плитке, затем по времени
                     string orderBy = difficulty == "Бесконечный"
                         ? "ORDER BY Score DESC, MaxTile DESC"
                         : "ORDER BY MaxTile DESC, ElapsedTime ASC";
@@ -156,6 +262,121 @@ namespace Game2048.Data
             }
             catch { }
             return records;
+        }
+
+        // --- ИСПРАВЛЕННЫЙ МЕТОД ДЛЯ ПРОФИЛЯ ---
+        public static List<PlayerRecord> GetPlayerStats(string playerName)
+        {
+            var stats = new List<PlayerRecord>();
+            try
+            {
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+
+                    // Получаем список всех сложностей, которые есть в базе
+                    var cmd = connection.CreateCommand();
+                    cmd.CommandText = "SELECT DISTINCT Difficulty FROM Results";
+                    var difficulties = new List<string>();
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read()) difficulties.Add(reader.GetString(0));
+                    }
+
+                    foreach (var diff in difficulties)
+                    {
+                        // Загружаем таблицу лидеров для этой сложности (она уже отсортирована правильно)
+                        var leaderboard = GetLeaderboard(diff);
+
+                        // Ищем нашего игрока в этой таблице
+                        var playerEntry = leaderboard.FirstOrDefault(r => r.PlayerName == playerName);
+
+                        // Если игрок есть в этой сложности, добавляем его в профиль
+                        if (playerEntry != null)
+                        {
+                            // Место = индекс в отсортированном списке + 1
+                            int place = leaderboard.IndexOf(playerEntry) + 1;
+
+                            stats.Add(new PlayerRecord
+                            {
+                                Difficulty = diff,
+                                MaxTile = playerEntry.MaxTile,
+                                Place = place
+                            });
+                        }
+                    }
+                }
+            }
+            catch { }
+            return stats;
+        }
+
+        public static void SaveGameState(string playerName, string boardState, int score, int moves, int gridSize, int target, string difficulty)
+        {
+            try
+            {
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+                    var cmd = connection.CreateCommand();
+                    cmd.CommandText = @"INSERT OR REPLACE INTO SavedGames (PlayerName, BoardState, Score, Moves, GridSize, Target, Difficulty) 
+                                        VALUES (@Name, @State, @Score, @Moves, @Grid, @Target, @Diff)";
+                    cmd.Parameters.AddWithValue("@Name", playerName);
+                    cmd.Parameters.AddWithValue("@State", boardState);
+                    cmd.Parameters.AddWithValue("@Score", score);
+                    cmd.Parameters.AddWithValue("@Moves", moves);
+                    cmd.Parameters.AddWithValue("@Grid", gridSize);
+                    cmd.Parameters.AddWithValue("@Target", target);
+                    cmd.Parameters.AddWithValue("@Diff", difficulty);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch { }
+        }
+
+        public static (string state, int score, int moves, int gridSize, int target, string diff)? LoadGameState(string playerName)
+        {
+            try
+            {
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+                    var cmd = connection.CreateCommand();
+                    cmd.CommandText = "SELECT BoardState, Score, Moves, GridSize, Target, Difficulty FROM SavedGames WHERE PlayerName = @Name";
+                    cmd.Parameters.AddWithValue("@Name", playerName);
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            string state = reader.GetString(0);
+                            int gridSize = reader.GetInt32(3);
+
+                            // Если поле пустое или размер 0 — значит игры нет
+                            if (string.IsNullOrEmpty(state) || gridSize == 0) return null;
+
+                            return (state, reader.GetInt32(1), reader.GetInt32(2), gridSize, reader.GetInt32(4), reader.GetString(5));
+                        }
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        public static void DeleteGameState(string playerName)
+        {
+            try
+            {
+                using (var connection = new SqliteConnection(connectionString))
+                {
+                    connection.Open();
+                    var cmd = connection.CreateCommand();
+                    cmd.CommandText = "DELETE FROM SavedGames WHERE PlayerName = @Name";
+                    cmd.Parameters.AddWithValue("@Name", playerName);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch { }
         }
     }
 }

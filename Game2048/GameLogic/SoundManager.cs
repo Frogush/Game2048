@@ -1,4 +1,5 @@
 using System;
+using System.Windows;
 using System.Windows.Media;
 
 namespace Game2048
@@ -15,6 +16,7 @@ namespace Game2048
         {
             try
             {
+                // Загружаем звуки. Важно: файлы должны быть с свойством "Копировать в выходной каталог"
                 _moveSound.Open(new Uri("pack://siteoforigin:,,,/Sounds/move.wav", UriKind.RelativeOrAbsolute));
                 _mergeSound.Open(new Uri("pack://siteoforigin:,,,/Sounds/merge.wav", UriKind.RelativeOrAbsolute));
                 _winSound.Open(new Uri("pack://siteoforigin:,,,/Sounds/win.wav", UriKind.RelativeOrAbsolute));
@@ -27,6 +29,7 @@ namespace Game2048
             }
         }
 
+        // Хелпер для мгновенного воспроизведения (сбрасываем в начало и играем)
         private static void Play(MediaPlayer player)
         {
             if (player != null && player.Source != null)
@@ -39,7 +42,17 @@ namespace Game2048
         public static void PlayMove() => Play(_moveSound);
         public static void PlayMerge() => Play(_mergeSound);
         public static void PlayClick() => Play(_clickSound);
-        public static void PlayWin() => Play(_winSound);
-        public static void PlayLose() => Play(_loseSound);
+
+        // Для победы/поражения остановим фоновые и включим их
+        public static void PlayWin()
+        {
+            _moveSound.Stop(); _mergeSound.Stop();
+            Play(_winSound);
+        }
+        public static void PlayLose()
+        {
+            _moveSound.Stop(); _mergeSound.Stop();
+            Play(_loseSound);
+        }
     }
 }

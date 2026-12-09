@@ -9,6 +9,7 @@
         KeyDown="Window_KeyDown">
 
     <Window.Resources>
+        <!-- Стили для кнопок -->
         <Style x:Key="HamburgerButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -25,6 +26,11 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="#4A4440"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <Style x:Key="PrimaryButtonStyle" TargetType="Button">
@@ -35,12 +41,21 @@
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="FontSize" Value="16"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border Background="{TemplateBinding Background}" CornerRadius="5">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
                         </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#7A6856"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#6B5A4A"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -54,12 +69,21 @@
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="FontSize" Value="16"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border Background="{TemplateBinding Background}" CornerRadius="5">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
                         </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#B8AA9D"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#A39587"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -73,15 +97,45 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Margin" Value="0,0,5,0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border Background="{TemplateBinding Background}" CornerRadius="5">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
                         </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#DCD2C7"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <Style x:Key="LogoutButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#776E65"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="#F65E3B"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <Style TargetType="DataGridColumnHeader">
@@ -120,14 +174,41 @@
         <Style TargetType="DataGridRow">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="#776E65"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#F2EBE3"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </Window.Resources>
 
     <Grid>
-        <Grid x:Name="MainMenuGrid">
+        <!-- ЭКРАН 0: АВТОРИЗАЦИЯ -->
+        <Grid x:Name="LoginGrid" VerticalAlignment="Center">
+            <StackPanel HorizontalAlignment="Center" Width="250">
+                <TextBlock Text="2048" FontSize="60" FontWeight="Bold" Foreground="#776E65" HorizontalAlignment="Center" Margin="0,0,0,20"/>
+                <TextBlock Text="Введите ваш ник:" FontSize="16" Foreground="#776E65" Margin="0,0,0,10"/>
+                <TextBox x:Name="TxtNickname" FontSize="18" Padding="10" Margin="0,0,0,20" Background="White" BorderBrush="#CDC1B4" KeyDown="TxtNickname_KeyDown"/>
+                <Button Content="Войти" Click="BtnLogin_Click" Style="{StaticResource PrimaryButtonStyle}" Width="150" HorizontalAlignment="Center" FontSize="18"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- ЭКРАН 1: ГЛАВНОЕ МЕНЮ -->
+        <Grid x:Name="MainMenuGrid" Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20">
+                <Border Background="#CDC1B4" CornerRadius="5" Padding="10,5" Cursor="Hand" MouseLeftButtonUp="BtnOpenProfile_Click" Margin="0,0,10,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="👤 " FontSize="16" Foreground="#776E65" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtProfileName" Text="Игрок" FontSize="16" FontWeight="Bold" Foreground="#776E65" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <Button Content="Сменить" Click="BtnChangeUser_Click" Style="{StaticResource SecondaryButtonStyle}" Padding="5,2" FontSize="12" Margin="0,0,10,0"/>
+            </StackPanel>
+
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                 <TextBlock Text="2048" FontSize="60" FontWeight="Bold" Foreground="#776E65" HorizontalAlignment="Center" Margin="0,0,0,30"/>
                 <StackPanel x:Name="StartMenuPanel" Width="240">
+                    <Button x:Name="BtnContinueGame" Content="Продолжить игру" Click="BtnContinueGame_Click" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,0,10" Visibility="Collapsed"/>
                     <Button Content="Начать игру" Click="BtnPlay_Click" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,0,10"/>
                     <Button Content="Рейтинг" Click="BtnRating_Click" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,0,10"/>
                     <Button Content="Выйти" Click="BtnExit_Click" Style="{StaticResource SecondaryButtonStyle}"/>
@@ -135,6 +216,7 @@
                 <StackPanel x:Name="DifficultyPanel" Visibility="Collapsed" Width="240">
                     <TextBlock Text="Выберите сложность:" FontSize="18" Foreground="#776E65" HorizontalAlignment="Center" Margin="0,0,0,5"/>
                     <TextBlock x:Name="TxtTargetGoal" Text="Цель: собрать 2048" FontSize="14" Foreground="#F65E3B" HorizontalAlignment="Center" Margin="0,0,0,15" FontWeight="Bold"/>
+
                     <StackPanel Margin="0,0,0,20">
                         <Button x:Name="BtnDiffHard" Content="Обычная (4x4)" Click="BtnDiffHard_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,10"/>
                         <Button x:Name="BtnDiffExpert" Content="Сложная (5x5)" Click="BtnDiffExpert_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,10"/>
@@ -147,6 +229,59 @@
             </StackPanel>
         </Grid>
 
+        <!-- ЭКРАН 2: ПРОФИЛЬ -->
+        <Grid x:Name="ProfileGrid" Visibility="Collapsed" Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,20">
+                <Button Content="← Назад" Click="BtnBackToMainMenu_Click" HorizontalAlignment="Left" Style="{StaticResource PrimaryButtonStyle}" FontSize="14" Padding="10,8"/>
+                <TextBlock Text="Профиль" FontSize="24" FontWeight="Bold" Foreground="#776E65" HorizontalAlignment="Center"/>
+            </Grid>
+
+            <StackPanel Grid.Row="1" Margin="0,0,0,30" HorizontalAlignment="Center">
+                <TextBlock Text="Ваш никнейм:" FontSize="16" Foreground="#776E65" HorizontalAlignment="Center"/>
+                <Grid Margin="0,10" Width="300">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="TxtEditNickname" FontSize="18" Padding="10" Grid.Column="0" TextChanged="TxtEditNickname_TextChanged"/>
+                    <Button x:Name="BtnSaveNickname" Content="Обновить" Click="BtnSaveNickname_Click" Style="{StaticResource PrimaryButtonStyle}" Grid.Column="1" Margin="10,0,0,0" IsEnabled="False"/>
+                </Grid>
+
+                <TextBlock x:Name="TxtSaveStatus" Text="Никнейм успешно обновлен!" FontSize="14" Foreground="#4CAF50" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10,0,0" Opacity="0"/>
+
+            </StackPanel>
+
+            <Border Grid.Row="2" Background="Transparent" Margin="0,0,0,20">
+                <DataGrid x:Name="ListMyStats"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="None"
+                          Background="Transparent"
+                          BorderThickness="0"
+                          RowBackground="Transparent"
+                          AlternatingRowBackground="Transparent"
+                          CanUserAddRows="False"
+                          CanUserResizeColumns="False"
+                          CanUserSortColumns="False"
+                          SelectionMode="Single"
+                          SelectionUnit="FullRow">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Сложность" Binding="{Binding Difficulty}" Width="*"/>
+                        <DataGridTextColumn Header="Мой рекорд" Binding="{Binding MaxTile}" Width="*"/>
+                        <DataGridTextColumn Header="Место" Binding="{Binding Place}" Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+        </Grid>
+
+        <!-- ЭКРАН 3: ИГРОВОЕ ПОЛЕ -->
         <Grid x:Name="GameGrid" Margin="20" Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -245,6 +380,7 @@
             </Grid>
         </Grid>
 
+        <!-- ЭКРАН 4: РЕЙТИНГ -->
         <Grid x:Name="RatingGrid" Visibility="Collapsed" Margin="20">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -261,6 +397,7 @@
                 <Button Content="Экспертная" Click="BtnTabMaster_Click" Style="{StaticResource TabButtonStyle}"/>
                 <Button Content="Бесконечный" Click="BtnTabEndless_Click" Style="{StaticResource TabButtonStyle}"/>
             </StackPanel>
+
             <Border Grid.Row="2" Background="Transparent" Margin="0,0,0,20">
                 <DataGrid x:Name="ListRating"
                           AutoGenerateColumns="False"
