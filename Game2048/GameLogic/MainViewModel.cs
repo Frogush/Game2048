@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -6,6 +6,7 @@ using Game2048.GameLogic;
 
 namespace Game2048
 {
+    // Н: Модель одной визуальной плитки для отображения в XAML
     public class TileViewModel
     {
         public int Value { get; set; }
@@ -13,11 +14,12 @@ namespace Game2048
         public string TextColor { get; set; } = string.Empty;
     }
 
+    // В/Н: ViewModel-прослойка (MVVM), связывающая логику GameBoard с интерфейсом
     public class MainViewModel : INotifyPropertyChanged
     {
-        private GameBoard? _board;
-        public ObservableCollection<TileViewModel> Cells { get; set; } = new();
-        public int GridSize => _board?.Size ?? 4;
+        private GameBoard? _board;                                             // В: Текущая логическая доска
+        public ObservableCollection<TileViewModel> Cells { get; set; } = new(); // Н: Коллекция плиток для UniformGrid
+        public int GridSize => _board?.Size ?? 4;                              // Н: Размер сетки для привязки
 
         private string _scoreText = string.Empty;
         public string ScoreText
@@ -26,6 +28,7 @@ namespace Game2048
             set { _scoreText = value; OnPropertyChanged(); }
         }
 
+        // Н: Текст всплывающих очков ("+16")
         private string _scorePopupText = string.Empty;
         public string ScorePopupText
         {
@@ -33,6 +36,7 @@ namespace Game2048
             set { _scorePopupText = value; OnPropertyChanged(); }
         }
 
+        // Н: Флаг запуска XAML-анимации всплывающих очков
         private bool _isScorePopupVisible;
         public bool IsScorePopupVisible
         {
@@ -41,10 +45,11 @@ namespace Game2048
         }
 
         private int _lastScore;
-        public event Action<bool>? GameEnded;
+        public event Action<bool>? GameEnded; // В: Событие окончания игры (true = победа, false = проигрыш)
 
         public MainViewModel() { StartNewGame(4, 2048); }
 
+        // В: Запуск новой партии с нужным размером поля и целью
         public void StartNewGame(int size, int target)
         {
             _board = new GameBoard(size, target);
@@ -52,22 +57,24 @@ namespace Game2048
             UpdateView();
         }
 
+        // В/Н: Обработка хода: вызов логики, запуск звуков, анимации очков и проверка финала
         public bool Move(Direction dir)
         {
             if (_board == null || _board.IsGameOver || _board.IsWin) return true;
 
             int scoreBefore = _board.Score;
-            bool moved = _board.Move(dir);
+            bool moved = _board.Move(dir); // В: Логический сдвиг
 
             if (moved)
             {
-                int gained = _board.Score - scoreBefore;
+                int gained = _board.Score - scoreBefore; // Н: Прирост очков за ход
 
                 if (gained > 0)
                 {
-                    SoundManager.PlayMerge();
+                    SoundManager.PlayMerge(); // Н: Звук слияния
                     ScorePopupText = $"+{gained}";
 
+                    // Н: Запускаем всплывающую анимацию и сбрасываем флаг через 800 мс в UI-потоке
                     IsScorePopupVisible = true;
                     System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(new Action(() =>
                     {
@@ -82,7 +89,7 @@ namespace Game2048
                 }
                 else
                 {
-                    SoundManager.PlayMove();
+                    SoundManager.PlayMove(); // Н: Обычный звук сдвига без слияния
                 }
 
                 _lastScore = _board.Score;
@@ -90,13 +97,14 @@ namespace Game2048
 
                 if (_board.IsWin || _board.IsGameOver)
                 {
-                    GameEnded?.Invoke(_board.IsWin);
+                    GameEnded?.Invoke(_board.IsWin); // В: Уведомляем окно о победе или поражении
                     return true;
                 }
             }
             return false;
         }
 
+        // Н: Перерисовка визуальной коллекции Cells и счёта на основе матрицы _board
         private void UpdateView()
         {
             if (_board == null) return;
@@ -118,6 +126,7 @@ namespace Game2048
             OnPropertyChanged(nameof(GridSize));
         }
 
+        // В: Поиск максимальной плитки на доске для записи рекорда
         public int GetMaxTile()
         {
             if (_board == null) return 0;
@@ -128,10 +137,11 @@ namespace Game2048
             return max;
         }
 
-        public int GetMovesCount() => _board?.MovesCount ?? 0;
-        public int GetScore() => _board?.Score ?? 0;
-        public string SerializeBoard() => _board?.Serialize() ?? "";
+        public int GetMovesCount() => _board?.MovesCount ?? 0;        // В: Возвращает число ходов
+        public int GetScore() => _board?.Score ?? 0;                  // В: Возвращает текущий счёт
+        public string SerializeBoard() => _board?.Serialize() ?? "";  // В: Возвращает строку состояния поля
 
+        // В: Загрузка сохранённой партии в игровую доску и обновление экрана
         public void LoadGame(string state, int score, int moves, int gridSize, int target)
         {
             _board = new GameBoard(gridSize, target);
@@ -141,6 +151,7 @@ namespace Game2048
             UpdateView();
         }
 
+        // Н: Палитра цветов плиток по их числовому номиналу
         private string GetColor(int value)
         {
             return value switch
@@ -160,6 +171,7 @@ namespace Game2048
             };
         }
 
+        // Н: Реализация INotifyPropertyChanged для автоматического обновления UI
         public event PropertyChangedEventHandler? PropertyChanged;
         protected void OnPropertyChanged([CallerMemberName] string? name = null) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));

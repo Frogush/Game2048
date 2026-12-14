@@ -1,22 +1,24 @@
-using System;
+﻿using System;
 using System.Windows;
 using System.Windows.Media;
 
 namespace Game2048
 {
+    // Н: Статический звуковой менеджер на базе MediaPlayer
     public static class SoundManager
     {
+        // Н: Отдельные каналы для каждого типа звука (чтобы эффекты не обрывали друг друга)
         private static MediaPlayer _moveSound = new MediaPlayer();
         private static MediaPlayer _mergeSound = new MediaPlayer();
         private static MediaPlayer _winSound = new MediaPlayer();
         private static MediaPlayer _loseSound = new MediaPlayer();
         private static MediaPlayer _clickSound = new MediaPlayer();
 
+        // Н: Предзагрузка .wav файлов из папки Sounds рядом с исполняемым файлом
         public static void Initialize()
         {
             try
             {
-                // Загружаем звуки. Важно: файлы должны быть с свойством "Копировать в выходной каталог"
                 _moveSound.Open(new Uri("pack://siteoforigin:,,,/Sounds/move.wav", UriKind.RelativeOrAbsolute));
                 _mergeSound.Open(new Uri("pack://siteoforigin:,,,/Sounds/merge.wav", UriKind.RelativeOrAbsolute));
                 _winSound.Open(new Uri("pack://siteoforigin:,,,/Sounds/win.wav", UriKind.RelativeOrAbsolute));
@@ -29,7 +31,7 @@ namespace Game2048
             }
         }
 
-        // Хелпер для мгновенного воспроизведения (сбрасываем в начало и играем)
+        // Н: Сбрасывает звук в начало (00:00) и сразу воспроизводит
         private static void Play(MediaPlayer player)
         {
             if (player != null && player.Source != null)
@@ -43,7 +45,7 @@ namespace Game2048
         public static void PlayMerge() => Play(_mergeSound);
         public static void PlayClick() => Play(_clickSound);
 
-        // Для победы/поражения остановим фоновые и включим их
+        // Н: При победе и поражении останавливаем звуки хода и слияния, чтобы не было наложения
         public static void PlayWin()
         {
             _moveSound.Stop(); _mergeSound.Stop();
