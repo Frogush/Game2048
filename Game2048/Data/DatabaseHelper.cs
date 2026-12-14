@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.Data.Sqlite;
 using System.Windows;
@@ -6,6 +6,7 @@ using System.Linq;
 
 namespace Game2048.Data
 {
+    // С: Модель записи результата для таблицы лидеров
     public class GameRecord
     {
         public string PlayerName { get; set; } = string.Empty;
@@ -16,6 +17,7 @@ namespace Game2048.Data
         public string GameDate { get; set; } = string.Empty;
     }
 
+    // С: Модель записи статистики и места игрока для экрана Профиля
     public class PlayerRecord
     {
         public string Difficulty { get; set; } = string.Empty;
@@ -23,11 +25,13 @@ namespace Game2048.Data
         public int Place { get; set; }
     }
 
+    // С: Класс для всей работы с локальной базой данных SQLite
     public static class DatabaseHelper
     {
         private static string dbPath = "GameDatabase.sqlite";
         private static string connectionString = $"Data Source={dbPath}";
 
+        // С: Инициализация БД: создание таблиц, авто-миграция старых версий и генерация ботов
         public static void Initialize()
         {
             try
@@ -36,6 +40,7 @@ namespace Game2048.Data
                 {
                     connection.Open();
 
+                    // С: Создаём таблицы рекордов (Results) и текущих сохранений (SavedGames)
                     var command = connection.CreateCommand();
                     command.CommandText = @"
                         CREATE TABLE IF NOT EXISTS Results (
@@ -58,7 +63,7 @@ namespace Game2048.Data
                         );";
                     command.ExecuteNonQuery();
 
-                    // Миграция старых БД (добавляем колонки, если их нет)
+                    // С: Авто-миграция — проверяем через PRAGMA наличие колонок Score и ElapsedTime
                     var checkColumnsCmd = connection.CreateCommand();
                     checkColumnsCmd.CommandText = "PRAGMA table_info(Results);";
                     bool hasScore = false, hasElapsedTime = false;
@@ -72,6 +77,7 @@ namespace Game2048.Data
                         }
                     }
 
+                    // С: Если база от старой версии — добавляем недостающие столбцы через ALTER TABLE
                     if (!hasScore)
                     {
                         var alterCmd = connection.CreateCommand();
@@ -85,7 +91,7 @@ namespace Game2048.Data
                         alterCmd.ExecuteNonQuery();
                     }
 
-                    // Проверяем, есть ли записи. Если база пустая — заполняем ботами!
+                    // С: Если таблица результатов пустая — заполняем её стартовыми ботами
                     var countCmd = connection.CreateCommand();
                     countCmd.CommandText = "SELECT COUNT(*) FROM Results";
                     long count = (long)countCmd.ExecuteScalar();
@@ -102,7 +108,7 @@ namespace Game2048.Data
             }
         }
 
-        // --- Генерация фейковых игроков для аркадного топа ---
+        // С: Заполнение пустой БД результатами 11 виртуальных игроков по всем 4 режимам
         private static void SeedFakeData(SqliteConnection connection)
         {
             var fakePlayers = new List<(string Name, int MaxTile4, string Time4, int MaxTile5, string Time5, int MaxTile6, string Time6, int ScoreEndless)>
@@ -124,17 +130,14 @@ namespace Game2048.Data
 
             foreach (var p in fakePlayers)
             {
-                // Вставляем 4x4
                 InsertSeed(connection, p.Name, p.MaxTile4, p.Time4, 4, p.MaxTile4 * 10, date);
-                // Вставляем 5x5
                 InsertSeed(connection, p.Name, p.MaxTile5, p.Time5, 5, p.MaxTile5 * 10, date);
-                // Вставляем 6x6
                 InsertSeed(connection, p.Name, p.MaxTile6, p.Time6, 6, p.MaxTile6 * 10, date);
-                // Вставляем Бесконечный
                 InsertSeed(connection, p.Name, p.MaxTile4, p.Time4, 4, p.ScoreEndless, date, "Бесконечный");
             }
         }
 
+        // С: Вспомогательный параметризованный метод вставки записи бота
         private static void InsertSeed(SqliteConnection conn, string name, int maxTile, string time, int grid, int score, string date, string diffName = null)
         {
             diffName ??= $"{grid}x{grid}";
@@ -150,6 +153,7 @@ namespace Game2048.Data
             cmd.ExecuteNonQuery();
         }
 
+        // С: При смене никнейма обновляем имя игрока в обеих таблицах БД
         public static void UpdatePlayerName(string oldName, string newName)
         {
             try
@@ -167,6 +171,7 @@ namespace Game2048.Data
             catch { }
         }
 
+        // С: Сохранение результата партии (обновляет рекорд только если новый результат лучше)
         public static void SaveResult(string playerName, int maxTile, int movesCount, int score, TimeSpan elapsed, string difficulty, int gridSize)
         {
             try
@@ -191,7 +196,7 @@ namespace Game2048.Data
                     string timeStr = elapsed.ToString(@"mm\:ss");
                     string dateStr = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
 
-                    // В бесконечном режиме сравниваем по очкам, в остальных по макс. плитке
+                    // С: В бесконечном режиме сравниваем по очкам, в остальных — по максимальной плитке
                     bool isBetter = difficulty == "Бесконечный" ? (score > existingScore) : (maxTile > existingMaxTile);
 
                     if (existingId != -1 && isBetter)
@@ -225,6 +230,7 @@ namespace Game2048.Data
             catch { }
         }
 
+        // С: Выгрузка отсортированного списка лидеров для выбранного режима
         public static List<GameRecord> GetLeaderboard(string difficulty)
         {
             var records = new List<GameRecord>();
@@ -235,7 +241,7 @@ namespace Game2048.Data
                     connection.Open();
                     var command = connection.CreateCommand();
 
-                    // Для бесконечного сортируем по очкам, для остальных по макс. плитке, затем по времени
+                    // С: В бесконечном режиме сортируем по очкам, в обычных — по макс. плитке и минимальному времени
                     string orderBy = difficulty == "Бесконечный"
                         ? "ORDER BY Score DESC, MaxTile DESC"
                         : "ORDER BY MaxTile DESC, ElapsedTime ASC";
@@ -264,7 +270,7 @@ namespace Game2048.Data
             return records;
         }
 
-        // --- ИСПРАВЛЕННЫЙ МЕТОД ДЛЯ ПРОФИЛЯ ---
+        // С: Расчёт личных рекордов и места игрока в общем рейтинге для экрана Профиля
         public static List<PlayerRecord> GetPlayerStats(string playerName)
         {
             var stats = new List<PlayerRecord>();
@@ -274,7 +280,6 @@ namespace Game2048.Data
                 {
                     connection.Open();
 
-                    // Получаем список всех сложностей, которые есть в базе
                     var cmd = connection.CreateCommand();
                     cmd.CommandText = "SELECT DISTINCT Difficulty FROM Results";
                     var difficulties = new List<string>();
@@ -285,16 +290,12 @@ namespace Game2048.Data
 
                     foreach (var diff in difficulties)
                     {
-                        // Загружаем таблицу лидеров для этой сложности (она уже отсортирована правильно)
                         var leaderboard = GetLeaderboard(diff);
-
-                        // Ищем нашего игрока в этой таблице
                         var playerEntry = leaderboard.FirstOrDefault(r => r.PlayerName == playerName);
 
-                        // Если игрок есть в этой сложности, добавляем его в профиль
                         if (playerEntry != null)
                         {
-                            // Место = индекс в отсортированном списке + 1
+                            // С: Место игрока = его индекс в отсортированном списке + 1
                             int place = leaderboard.IndexOf(playerEntry) + 1;
 
                             stats.Add(new PlayerRecord
@@ -311,6 +312,7 @@ namespace Game2048.Data
             return stats;
         }
 
+        // С: Сохранение текущей незавершённой партии игрока (INSERT OR REPLACE перезаписывает старую)
         public static void SaveGameState(string playerName, string boardState, int score, int moves, int gridSize, int target, string difficulty)
         {
             try
@@ -334,6 +336,7 @@ namespace Game2048.Data
             catch { }
         }
 
+        // С: Загрузка сохранённой партии с проверкой на битые/пустые сохранения (фикс 0x0)
         public static (string state, int score, int moves, int gridSize, int target, string diff)? LoadGameState(string playerName)
         {
             try
@@ -351,7 +354,6 @@ namespace Game2048.Data
                             string state = reader.GetString(0);
                             int gridSize = reader.GetInt32(3);
 
-                            // Если поле пустое или размер 0 — значит игры нет
                             if (string.IsNullOrEmpty(state) || gridSize == 0) return null;
 
                             return (state, reader.GetInt32(1), reader.GetInt32(2), gridSize, reader.GetInt32(4), reader.GetString(5));
@@ -363,6 +365,7 @@ namespace Game2048.Data
             return null;
         }
 
+        // С: Удаление сохранения при старте новой партии или рестарте
         public static void DeleteGameState(string playerName)
         {
             try
